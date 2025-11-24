@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PopStudio | Custom 3D Figurines</title>
+    
+    <!-- Tailwind CSS for Modern Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: DM Sans for modern feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Stripe JS SDK -->
+    <script src="https://js.stripe.com/v3/"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // "Midnight Slate" Palette - More premium than standard blue
+                        pop: {
+                            50: '#F5F7FA',
+                            100: '#E4E7EB',
+                            500: '#64748B',
+                            800: '#1E293B',
+                            900: '#0F172A', // Deep dark blue/black
+                            950: '#020617',
+                        },
+                        // "Electric Coral" Gradient Accents
+                        accent: {
+                            400: '#F472B6',
+                            500: '#8B5CF6', // Violet
+                            600: '#6366F1', // Indigo
+                            gradientStart: '#ec4899', // Pink
+                            gradientEnd: '#8b5cf6',   // Violet
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['DM Sans', 'sans-serif'],
+                        heading: ['Space Grotesk', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 20px 40px -15px rgba(0, 0, 0, 0.05)',
+                        'glow': '0 0 20px rgba(139, 92, 246, 0.3)',
+                    },
+                    backgroundImage: {
+                        'hero-pattern': "url('https://www.transparenttextures.com/patterns/cubes.png')",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Animations */
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Reveal on Scroll */
+        .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* Counter Animation */
+        @keyframes countUp { from { opacity: 0; } to { opacity: 1; } }
+        .counter { animation: countUp 0.5s ease-out; }
+
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        /* Hide scrollbar */
+        .no-scroll { overflow: hidden; }
+        
+        /* Text Gradients */
+        .text-gradient {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .bg-gradient-brand {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-pop-50 text-pop-900 font-sans antialiased flex flex-col min-h-screen selection:bg-accent-500 selection:text-white">
+
+    <!-- NAVIGATION -->
+    <nav class="fixed w-full z-50 glass transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <!-- Logo -->
+                <div class="flex items-center cursor-pointer group" onclick="router.navigate('home')">
+                    <div class="relative w-10 h-10 flex items-center justify-center bg-pop-900 rounded-xl text-white mr-3 shadow-lg group-hover:rotate-12 transition-transform duration-300">
+                        <i class="fa-solid fa-cube text-lg"></i>
+                    </div>
+                    <span class="font-heading font-bold text-2xl tracking-tight text-pop-900">Pop<span class="text-gradient">Studio</span></span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-10">
+                    <a href="#" onclick="router.navigate('home')" class="text-sm font-medium text-pop-500 hover:text-pop-900 transition-colors">Home</a>
+                    <a href="#" onclick="router.navigate('shop')" class="text-sm font-medium text-pop-500 hover:text-pop-900 transition-colors">Shop</a>
+                    <a href="#" onclick="router.navigate('about')" class="text-sm font-medium text-pop-500 hover:text-pop-900 transition-colors">About</a>
+                    <a href="#" onclick="router.navigate('contact')" class="text-sm font-medium text-pop-500 hover:text-pop-900 transition-colors">Contact</a>
+                </div>
+
+                <!-- Icons (Cart & User) -->
+                <div class="flex items-center space-x-6">
+                    <button onclick="cartManager.toggleCart()" class="relative group p-2 rounded-full hover:bg-gray-100 transition">
+                        <i class="fa-solid fa-shopping-bag text-xl text-pop-800"></i>
+                        <span id="cart-count" class="absolute top-0 right-0 bg-accent-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center transform scale-0 transition-transform duration-200 shadow-md">0</span>
+                    </button>
+                    
+                    <div id="auth-section" class="flex items-center">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <!-- Mobile Menu Button -->
+                    <button onclick="ui.toggleMobileMenu()" class="md:hidden text-pop-800 focus:outline-none p-2">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white/95 backdrop-blur-xl border-t border-gray-100 p-6 flex flex-col space-y-4 shadow-xl absolute w-full">
+            <a href="#" onclick="router.navigate('home')" class="text-lg font-medium text-pop-800">Home</a>
+            <a href="#" onclick="router.navigate('shop')" class="text-lg font-medium text-pop-800">Shop</a>
+            <a href="#" onclick="router.navigate('about')" class="text-lg font-medium text-pop-800">About</a>
+            <a href="#" onclick="router.navigate('contact')" class="text-lg font-medium text-pop-800">Contact</a>
+        </div>
+    </nav>
+
+    <!-- SPACER FOR FIXED NAV -->
+    <div class="h-20"></div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main id="app" class="flex-grow w-full relative">
+        
+        <!-- ================= HOME VIEW ================= -->
+        <section id="view-home" class="page-view flex flex-col items-center">
+            
+            <!-- Modern Hero Section -->
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 mb-24">
+                <div class="relative bg-pop-900 rounded-[2.5rem] overflow-hidden shadow-2xl min-h-[600px] flex items-center">
+                    <!-- Background Image with Overlay -->
+                    <div class="absolute inset-0">
+                        <img src="https://images.unsplash.com/photo-1622737133809-d95047b9e673?q=80&w=2832&auto=format&fit=crop" class="w-full h-full object-cover opacity-40 mix-blend-overlay" alt="3D Printing Art">
+                        <div class="absolute inset-0 bg-gradient-to-r from-pop-950 via-pop-900/90 to-transparent"></div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="relative z-10 w-full md:w-2/3 px-8 md:px-16 py-12 fade-in">
+                        <div class="inline-block px-4 py-1 rounded-full border border-white/20 bg-white/10 text-white text-xs font-bold uppercase tracking-wider mb-6 backdrop-blur-md">
+                            Next Gen Printing
+                        </div>
+                        <h1 class="font-heading text-5xl md:text-7xl font-bold text-white mb-6 leading-[1.1] tracking-tight">
+                            Transform Memories into <br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-400 to-accent-500">Masterpieces</span>
+                        </h1>
+                        <p class="text-lg md:text-xl text-pop-100 mb-10 max-w-lg font-light leading-relaxed">
+                            At PopStudio, upload your photo — and we'll expertly convert it into a high-quality, 3D-printed figurine you can treasure forever.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button onclick="router.navigate('upload')" class="bg-white text-pop-900 px-8 py-4 rounded-full font-bold text-lg hover:scale-105 transition transform shadow-glow hover:shadow-white/20 flex items-center justify-center gap-2">
+                                Get Started <i class="fa-solid fa-arrow-right text-sm"></i>
+                            </button>
+                            <button onclick="router.navigate('shop')" class="px-8 py-4 rounded-full font-bold text-lg text-white border border-white/20 hover:bg-white/10 transition backdrop-blur-sm">
+                                View Gallery
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Section - Premium Social Proof -->
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-32 reveal">
+                <div class="bg-gradient-to-br from-pop-900 via-pop-800 to-pop-900 rounded-[3rem] p-12 md:p-16 relative overflow-hidden shadow-2xl">
+                    <div class="absolute top-0 right-0 w-96 h-96 bg-accent-500 rounded-full blur-[128px] opacity-20"></div>
+                    <div class="absolute bottom-0 left-0 w-96 h-96 bg-accent-600 rounded-full blur-[128px] opacity-10"></div>
+
+                    <div class="relative z-10 grid md:grid-cols-4 gap-8 text-center">
+                        <div class="reveal delay-100">
+                            <div class="text-5xl md:text-6xl font-bold text-white mb-2 counter" data-target="15000">0</div>
+                            <p class="text-pop-200 text-sm uppercase tracking-wider">Figurines Created</p>
+                        </div>
+                        <div class="reveal delay-200">
+                            <div class="text-5xl md:text-6xl font-bold text-white mb-2 counter" data-target="98">0</div>
+                            <p class="text-pop-200 text-sm uppercase tracking-wider">% Customer Satisfaction</p>
+                        </div>
+                        <div class="reveal delay-300">
+                            <div class="text-5xl md:text-6xl font-bold text-white mb-2 counter" data-target="45">0</div>
+                            <p class="text-pop-200 text-sm uppercase tracking-wider">Countries Served</p>
+                        </div>
+                        <div class="reveal delay-400">
+                            <div class="text-5xl md:text-6xl font-bold text-white mb-2">4.9<span class="text-3xl">/5</span></div>
+                            <p class="text-pop-200 text-sm uppercase tracking-wider">Average Rating</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid (Bento Style) -->
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-32 fade-in delay-100">
+                <div class="text-center mb-16">
+                    <h2 class="font-heading text-3xl font-bold mb-4">Why PopStudio Is Different</h2>
+                    <p class="text-pop-500 max-w-xl mx-auto">Exceptional detail, premium materials, and tailored gifting for moments that matter.</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <!-- Card 1 -->
+                    <div class="glass-card p-8 rounded-3xl hover:translate-y-[-5px] transition duration-300">
+                        <div class="w-14 h-14 bg-accent-50 text-accent-600 rounded-2xl flex items-center justify-center text-2xl mb-6">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-xl mb-3">Meticulous Craftsmanship</h3>
+                        <p class="text-pop-500 leading-relaxed text-sm">Every figurine is refined by hand for realism and character.</p>
+                    </div>
+                    <!-- Card 2 -->
+                    <div class="glass-card p-8 rounded-3xl hover:translate-y-[-5px] transition duration-300 bg-pop-900 text-white border-none">
+                        <div class="w-14 h-14 bg-white/10 text-accent-400 rounded-2xl flex items-center justify-center text-2xl mb-6">
+                            <i class="fa-solid fa-gem"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-xl mb-3">Premium Materials</h3>
+                        <p class="text-pop-200 leading-relaxed text-sm">We offer durable PLA, eco-PLA, and resin options for the perfect finish.</p>
+                    </div>
+                    <!-- Card 3 -->
+                    <div class="glass-card p-8 rounded-3xl hover:translate-y-[-5px] transition duration-300">
+                        <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mb-6">
+                            <i class="fa-solid fa-gift"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-xl mb-3">Tailored Gifting</h3>
+                        <p class="text-pop-500 leading-relaxed text-sm">From birthdays to weddings, our creations make unforgettable keepsakes.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Steps Section -->
+            <div class="w-full bg-white py-24 border-t border-pop-100">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid md:grid-cols-2 gap-16 items-center">
+                        <div class="order-2 md:order-1 relative">
+                            <div class="absolute -inset-4 bg-gradient-to-r from-accent-400 to-accent-600 rounded-full blur-3xl opacity-20"></div>
+                            <img src="https://images.unsplash.com/photo-1633535923985-78c668b59452?q=80&w=2000&auto=format&fit=crop" class="relative rounded-3xl shadow-soft rotate-[-2deg] hover:rotate-0 transition duration-500 w-full" alt="Process">
+                        </div>
+                        <div class="order-1 md:order-2">
+                            <h2 class="font-heading text-4xl font-bold mb-8">How It Works</h2>
+                            <div class="space-y-8">
+                                <div class="flex gap-4">
+                                    <div class="w-10 h-10 rounded-full bg-pop-900 text-white flex items-center justify-center font-bold shrink-0">1</div>
+                                    <div>
+                                        <h4 class="font-bold text-lg">Upload Your Image</h4>
+                                        <p class="text-pop-500 text-sm">Submit a clear, high-resolution photo — your face, a pet, anything meaningful.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-4">
+                                    <div class="w-10 h-10 rounded-full bg-pop-100 text-pop-900 flex items-center justify-center font-bold shrink-0">2</div>
+                                    <div>
+                                        <h4 class="font-bold text-lg">Preview & Approve</h4>
+                                        <p class="text-pop-500 text-sm">Our team transforms your image into a 3D model, and you get to review it.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-4">
+                                    <div class="w-10 h-10 rounded-full bg-pop-100 text-pop-900 flex items-center justify-center font-bold shrink-0">3</div>
+                                    <div>
+                                        <h4 class="font-bold text-lg">Print & Ship</h4>
+                                        <p class="text-pop-500 text-sm">Once approved, we 3D print your figurine using premium materials — then securely package and deliver it.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Press & Media Mentions -->
+            <div class="w-full bg-gray-50 py-16 border-y border-gray-100 reveal">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <p class="text-center text-sm text-pop-400 uppercase tracking-wider mb-8">As Featured In</p>
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-8 items-center opacity-60">
+                        <div class="flex items-center justify-center h-12 text-pop-500 font-bold text-xl">TechCrunch</div>
+                        <div class="flex items-center justify-center h-12 text-pop-500 font-bold text-xl">Forbes</div>
+                        <div class="flex items-center justify-center h-12 text-pop-500 font-bold text-xl">Wired</div>
+                        <div class="flex items-center justify-center h-12 text-pop-500 font-bold text-xl">The Verge</div>
+                        <div class="flex items-center justify-center h-12 text-pop-500 font-bold text-xl col-span-2 md:col-span-1">Fast Company</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trust Badges Section -->
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 reveal">
+                <div class="grid md:grid-cols-4 gap-6">
+                    <div class="glass-card p-6 rounded-2xl text-center hover:scale-105 transition duration-300">
+                        <div class="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-shield-check text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-sm text-pop-900 mb-1">100% Secure</p>
+                        <p class="text-xs text-pop-400">SSL Encrypted</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl text-center hover:scale-105 transition duration-300">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-truck-fast text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-sm text-pop-900 mb-1">Free Shipping</p>
+                        <p class="text-xs text-pop-400">Worldwide Delivery</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl text-center hover:scale-105 transition duration-300">
+                        <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-check-double text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-sm text-pop-900 mb-1">Preview First</p>
+                        <p class="text-xs text-pop-400">Approve Before Print</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl text-center hover:scale-105 transition duration-300">
+                        <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-leaf text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-sm text-pop-900 mb-1">Eco-Friendly</p>
+                        <p class="text-xs text-pop-400">Sustainable Materials</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Testimonials Section - Enhanced -->
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 reveal">
+                <div class="text-center mb-16">
+                    <div class="inline-block px-4 py-1 rounded-full bg-accent-50 text-accent-600 text-xs font-bold uppercase tracking-wider mb-4">
+                        Loved by Thousands
+                    </div>
+                    <h2 class="font-heading text-4xl font-bold mb-4">What Our Customers Say</h2>
+                    <p class="text-pop-500 max-w-xl mx-auto">Real stories from people who treasure their PopStudio figurines.</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8 mb-12">
+                    <!-- Testimonial 1 - Video Style -->
+                    <div class="glass-card p-8 rounded-3xl hover:shadow-2xl transition duration-500 group">
+                        <!-- Video Placeholder -->
+                        <div class="relative mb-6 rounded-2xl overflow-hidden bg-gradient-to-br from-accent-400 to-accent-600 aspect-video flex items-center justify-center">
+                            <div class="absolute inset-0 bg-black/20"></div>
+                            <div class="relative z-10 w-16 h-16 bg-white/90 rounded-full flex items-center justify-center backdrop-blur-sm group-hover:scale-110 transition cursor-pointer">
+                                <i class="fa-solid fa-play text-accent-600 text-xl ml-1"></i>
+                            </div>
+                            <div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm px-2 py-1 rounded text-white text-xs">
+                                Customer Video
+                            </div>
+                        </div>
+                        <div class="flex gap-1 text-accent-500 mb-4">
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="text-pop-700 mb-6 italic leading-relaxed text-lg">"PopStudio made me cry — I saw myself in a whole new, tangible way."</p>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-accent-400 to-accent-600 rounded-full flex items-center justify-center text-white font-bold">SM</div>
+                            <div>
+                                <p class="font-bold text-sm text-pop-900">Sarah Martinez</p>
+                                <p class="text-xs text-pop-400">New York, NY • Wedding Gift</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Testimonial 2 -->
+                    <div class="glass-card p-8 rounded-3xl hover:shadow-2xl transition duration-500">
+                        <div class="flex gap-1 text-accent-500 mb-4">
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="text-pop-700 mb-6 italic leading-relaxed text-lg">"Absolutely stunning detail. My mini-me now sits proudly on my desk. The quality exceeded all expectations."</p>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold">DK</div>
+                            <div>
+                                <p class="font-bold text-sm text-pop-900">David Kim</p>
+                                <p class="text-xs text-pop-400">San Francisco, CA • Personal</p>
+                            </div>
+                        </div>
+                        <!-- Before/After Images Placeholder -->
+                        <div class="grid grid-cols-2 gap-2 mt-4">
+                            <div class="aspect-square bg-gray-200 rounded-xl flex items-center justify-center text-gray-400 text-xs">
+                                <div class="text-center">
+                                    <i class="fa-solid fa-image text-2xl mb-1"></i>
+                                    <p>Original Photo</p>
+                                </div>
+                            </div>
+                            <div class="aspect-square bg-gray-200 rounded-xl flex items-center justify-center text-gray-400 text-xs">
+                                <div class="text-center">
+                                    <i class="fa-solid fa-cube text-2xl mb-1"></i>
+                                    <p>Final Figurine</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Testimonial 3 -->
+                    <div class="glass-card p-8 rounded-3xl hover:shadow-2xl transition duration-500">
+                        <div class="flex gap-1 text-accent-500 mb-4">
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="text-pop-700 mb-6 italic leading-relaxed text-lg">"Best gift ever. My partner looked just like their figurine — unforgettable moment when they opened it."</p>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center text-white font-bold">ER</div>
+                            <div>
+                                <p class="font-bold text-sm text-pop-900">Emily Rodriguez</p>
+                                <p class="text-xs text-pop-400">Austin, TX • Anniversary</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-100">
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-shield-check text-green-600 mt-0.5"></i>
+                                <div class="text-xs">
+                                    <p class="font-bold text-green-900 mb-1">Verified Purchase</p>
+                                    <p class="text-green-700">Resin Collector Edition • Ordered Feb 2025</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trust Signal -->
+                <div class="text-center">
+                    <p class="text-sm text-pop-400 mb-2">Trusted by customers worldwide</p>
+                    <div class="flex items-center justify-center gap-1 text-accent-500">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <span class="ml-2 text-pop-700 font-bold">4.9/5</span>
+                        <span class="text-pop-400 ml-1">(2,847 reviews)</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Case Studies Section -->
+            <div class="w-full bg-gradient-to-b from-white to-gray-50 py-24 reveal">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-16">
+                        <div class="inline-block px-4 py-1 rounded-full bg-accent-50 text-accent-600 text-xs font-bold uppercase tracking-wider mb-4">
+                            Success Stories
+                        </div>
+                        <h2 class="font-heading text-4xl font-bold mb-4">Featured Projects</h2>
+                        <p class="text-pop-500 max-w-2xl mx-auto">From personal keepsakes to corporate gifts, see how we've brought memories to life.</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <!-- Case Study 1 -->
+                        <div class="bg-white rounded-3xl overflow-hidden shadow-soft hover:shadow-2xl transition duration-500 group">
+                            <div class="relative aspect-video bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                                <div class="text-white text-center p-8">
+                                    <i class="fa-solid fa-image text-6xl mb-4 opacity-50"></i>
+                                    <p class="text-sm">Case Study Image Placeholder</p>
+                                </div>
+                                <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-pop-900">
+                                    Wedding Gift
+                                </div>
+                            </div>
+                            <div class="p-8">
+                                <h3 class="font-heading font-bold text-2xl mb-3">Anniversary Surprise</h3>
+                                <p class="text-pop-500 mb-4 leading-relaxed">Created a set of 4 figurines representing the couple's journey from their first date to their wedding day. Delivered in custom presentation box.</p>
+                                <div class="flex items-center gap-4 text-sm text-pop-400">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-cube"></i>
+                                        <span>4 Figurines</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-clock"></i>
+                                        <span>12 Days</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-star text-accent-500"></i>
+                                        <span class="text-pop-900 font-bold">5.0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Case Study 2 -->
+                        <div class="bg-white rounded-3xl overflow-hidden shadow-soft hover:shadow-2xl transition duration-500 group">
+                            <div class="relative aspect-video bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+                                <div class="text-white text-center p-8">
+                                    <i class="fa-solid fa-image text-6xl mb-4 opacity-50"></i>
+                                    <p class="text-sm">Case Study Image Placeholder</p>
+                                </div>
+                                <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-pop-900">
+                                    Corporate
+                                </div>
+                            </div>
+                            <div class="p-8">
+                                <h3 class="font-heading font-bold text-2xl mb-3">Executive Team Collection</h3>
+                                <p class="text-pop-500 mb-4 leading-relaxed">Delivered 50 custom figurines of company executives for their 25th anniversary celebration. Premium resin with hand-painted details.</p>
+                                <div class="flex items-center gap-4 text-sm text-pop-400">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-cube"></i>
+                                        <span>50 Figurines</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-clock"></i>
+                                        <span>21 Days</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-star text-accent-500"></i>
+                                        <span class="text-pop-900 font-bold">5.0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Section -->
+            <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-24 reveal">
+                <div class="text-center mb-16">
+                    <h2 class="font-heading text-4xl font-bold mb-4">Frequently Asked Questions</h2>
+                    <p class="text-pop-500">Everything you need to know about our process and products.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- FAQ Item 1 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">What kinds of photos work best?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">Clear, front-facing images with good lighting give the best results. High-resolution JPEG or PNG files help our design team capture every detail. We recommend photos where the subject is clearly visible, well-lit, and taken from a straight-on angle.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 2 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">How does the design approval process work?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">After you upload your photo and submit any notes, we convert it into a 3D model. Within 1-2 business days, you'll receive a preview to review. You can request revisions if needed, and we only proceed to printing once you're 100% satisfied with the model.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 3 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">How long does production take?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">Typically 5-7 business days once you approve the 3D preview, depending on your chosen material and finish. Design modeling takes 1-2 business days. Shipping time varies by location (3-5 days domestic, 7-14 days international).</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 4 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">What materials are available?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed mb-3">We offer three premium materials:</p>
+                            <ul class="list-disc list-inside space-y-2 text-pop-600">
+                                <li><strong>PLA</strong> - Durable and cost-effective, perfect for most applications</li>
+                                <li><strong>Eco-PLA</strong> - Biodegradable plant-based material, environmentally conscious</li>
+                                <li><strong>Resin</strong> - High detail, premium feel, ideal for collector pieces</li>
+                            </ul>
+                            <p class="text-pop-600 mt-3">Optional hand-painted finishing is available for all materials.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 5 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">Can I cancel or return my order?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">As custom items, we don't offer returns. However, we do offer unlimited revisions during the preview stage. If the final product doesn't match your approved preview, we'll make it right. Your satisfaction is our priority.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 6 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">Is the checkout secure?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">Yes — we use Stripe for secure, encrypted payments. Your financial information is never stored on our servers and all transactions are SSL encrypted for maximum security.</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 7 -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <button class="w-full p-6 text-left flex justify-between items-center hover:bg-gray-50 transition" onclick="ui.toggleFAQ(this)">
+                            <span class="font-bold text-pop-900 pr-4">Do you ship internationally?</span>
+                            <i class="fa-solid fa-chevron-down text-pop-400 transition-transform"></i>
+                        </button>
+                        <div class="faq-content hidden px-6 pb-6">
+                            <p class="text-pop-600 leading-relaxed">Yes! We ship to 45+ countries worldwide. We offer both standard and express shipping options. Shipping costs are calculated at checkout based on your location and selected speed.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-12">
+                    <p class="text-pop-500 mb-4">Still have questions?</p>
+                    <button onclick="router.navigate('contact')" class="px-8 py-3 bg-pop-900 text-white rounded-xl font-bold hover:bg-pop-800 transition">Contact Our Team</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SHOP VIEW ================= -->
+        <section id="view-shop" class="page-view hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-gray-200 pb-8">
+                <div>
+                    <h2 class="font-heading text-4xl font-bold text-pop-900 mb-2">Collection</h2>
+                    <p class="text-pop-500">Curated styles for your custom collectibles.</p>
+                </div>
+                <!-- Filter Pills -->
+                <div class="flex gap-2 mt-4 md:mt-0">
+                    <button class="px-4 py-2 bg-pop-900 text-white rounded-full text-sm font-medium">All</button>
+                    <button class="px-4 py-2 bg-white text-pop-500 hover:bg-gray-100 rounded-full text-sm font-medium transition">Full Body</button>
+                    <button class="px-4 py-2 bg-white text-pop-500 hover:bg-gray-100 rounded-full text-sm font-medium transition">Busts</button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8" id="products-grid">
+                <!-- Products injected via JS -->
+            </div>
+        </section>
+
+        <!-- ================= UPLOAD VIEW ================= -->
+        <section id="view-upload" class="page-view hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="max-w-2xl mx-auto">
+                <div class="text-center mb-10">
+                    <h2 class="font-heading text-3xl font-bold text-pop-900 mb-2">Upload & Submit Your Image</h2>
+                    <p class="text-pop-500">Ready to turn a photo into your own 3D keepsake? Upload below, add any special instructions, and our design team will begin crafting your figurine.</p>
+                </div>
+                
+                <div class="bg-white rounded-3xl shadow-soft overflow-hidden border border-gray-100 p-2">
+                    <div class="p-6 md:p-8">
+                        <!-- Drop Zone -->
+                        <div id="drop-zone" class="group border-2 border-dashed border-gray-200 rounded-2xl h-80 flex flex-col items-center justify-center bg-gray-50 hover:bg-pop-50 hover:border-accent-400 transition cursor-pointer relative overflow-hidden" onclick="document.getElementById('file-input').click()">
+                            <input type="file" id="file-input" class="hidden" accept="image/png, image/jpeg">
+                            
+                            <!-- Initial State -->
+                            <div id="upload-placeholder" class="text-center p-6 transition-transform group-hover:scale-105 duration-300">
+                                <div class="w-16 h-16 bg-white rounded-full shadow-md flex items-center justify-center mx-auto mb-4 text-accent-500 text-2xl">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <p class="text-pop-900 font-bold text-lg mb-1">Click to Upload</p>
+                                <p class="text-sm text-pop-500">or drag and drop your image here</p>
+                                <div class="mt-4 inline-block px-3 py-1 bg-white rounded border border-gray-200 text-xs text-gray-400">JPEG, PNG • Max 10 MB • Use clear, well-lit, front-facing images</div>
+                            </div>
+                            
+                            <!-- Preview State -->
+                            <div id="upload-preview-container" class="hidden w-full h-full relative group/preview">
+                                <img id="image-preview" class="w-full h-full object-contain p-4" src="" alt="Preview">
+                                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover/preview:opacity-100 transition flex items-center justify-center backdrop-blur-sm">
+                                    <button onclick="uploadManager.clearImage(event)" class="bg-white text-red-500 px-4 py-2 rounded-full font-bold hover:bg-red-50 transition">
+                                        Remove Image
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form -->
+                        <div class="mt-8 space-y-6">
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold text-pop-500 uppercase tracking-wider mb-2">Subject Name</label>
+                                    <input type="text" id="subject-name" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 focus:outline-none transition" placeholder="e.g. My Dog Rover">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-pop-500 uppercase tracking-wider mb-2">Occasion (Optional)</label>
+                                    <input type="text" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 focus:outline-none transition" placeholder="Birthday, Anniversary...">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-pop-500 uppercase tracking-wider mb-2">Notes / Instructions (Optional)</label>
+                                <textarea id="subject-notes" rows="3" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 focus:outline-none transition" placeholder="Add any modeling notes (pose, outfit, emotion)..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center">
+                            <span class="text-xs text-pop-400 flex items-center"><i class="fa-solid fa-lock mr-2"></i> Private & Secure</span>
+                            <button id="upload-btn" onclick="uploadManager.processUpload()" class="bg-pop-900 text-white px-8 py-3 rounded-xl font-bold hover:bg-accent-600 transition shadow-lg hover:shadow-accent-500/30 flex items-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <span id="upload-btn-text">Proceed to Checkout</span>
+                                <div id="upload-spinner" class="loader ml-3 hidden"></div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PRODUCT DETAIL VIEW ================= -->
+        <section id="view-product-detail" class="page-view hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+             <button onclick="router.navigate('shop')" class="mb-8 text-pop-500 hover:text-pop-900 font-medium flex items-center transition"><i class="fa-solid fa-arrow-left mr-2"></i> Back to Collection</button>
+             
+             <div class="grid lg:grid-cols-2 gap-12 items-start">
+                 <!-- Image Gallery Side -->
+                 <div class="space-y-4">
+                     <div class="bg-gray-100 rounded-3xl overflow-hidden shadow-inner aspect-[4/5] relative group">
+                         <img id="detail-image" src="" alt="Product" class="w-full h-full object-cover mix-blend-multiply">
+                         <!-- 3D View Button Overlay -->
+                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                             <button class="bg-white text-pop-900 px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:scale-110 transition transform shadow-2xl" onclick="alert('3D Model Viewer Placeholder - Integrate with Three.js, Model-Viewer, or Sketchfab')">
+                                 <i class="fa-solid fa-cube"></i>
+                                 <span>View in 3D</span>
+                             </button>
+                         </div>
+                         <!-- Floating Badge -->
+                         <div class="absolute bottom-6 left-6 bg-white/90 backdrop-blur px-4 py-2 rounded-lg text-xs font-bold shadow-sm flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div> Ready for 3D Print
+                         </div>
+                     </div>
+                     <!-- Thumbnail Gallery Placeholder -->
+                     <div class="grid grid-cols-4 gap-2">
+                         <div class="aspect-square bg-gray-200 rounded-xl cursor-pointer hover:ring-2 hover:ring-accent-500 transition"></div>
+                         <div class="aspect-square bg-gray-200 rounded-xl cursor-pointer hover:ring-2 hover:ring-accent-500 transition"></div>
+                         <div class="aspect-square bg-gray-200 rounded-xl cursor-pointer hover:ring-2 hover:ring-accent-500 transition"></div>
+                         <div class="aspect-square bg-gray-200 rounded-xl cursor-pointer hover:ring-2 hover:ring-accent-500 transition"></div>
+                     </div>
+                 </div>
+
+                 <!-- Content Side -->
+                 <div class="pt-4">
+                     <h1 id="detail-title" class="font-heading text-4xl md:text-5xl font-bold text-pop-900 mb-4 leading-tight">Product Name</h1>
+                     <div class="flex items-center gap-4 mb-6">
+                         <span id="detail-price" class="text-3xl font-bold text-accent-600">$0.00</span>
+                         <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold tracking-wide uppercase">Free Shipping</span>
+                     </div>
+                     <p id="detail-desc" class="text-pop-500 text-lg leading-relaxed mb-6">Description goes here.</p>
+                     <button onclick="ui.toggleSizeGuide()" class="text-accent-600 hover:text-accent-700 font-medium text-sm flex items-center gap-2 mb-10 pb-10 border-b border-gray-100 w-full hover:gap-3 transition-all">
+                         <i class="fa-solid fa-ruler-combined"></i>
+                         <span>View Size Guide</span>
+                         <i class="fa-solid fa-arrow-right text-xs"></i>
+                     </button>
+                     
+                     <!-- Customization Controls -->
+                     <div class="space-y-8 mb-10">
+                         <div>
+                             <label class="block text-sm font-bold text-pop-900 mb-3">Select Material</label>
+                             <div class="grid grid-cols-2 gap-3">
+                                 <button class="option-btn ring-2 ring-pop-900 bg-pop-50 text-pop-900 px-4 py-3 rounded-xl font-medium text-left transition relative overflow-hidden" data-type="material">
+                                     <span class="relative z-10">Standard PLA</span>
+                                     <span class="relative z-10 block text-xs font-normal text-pop-500">Durable & Lightweight</span>
+                                 </button>
+                                 <button class="option-btn border border-gray-200 text-pop-500 px-4 py-3 rounded-xl font-medium text-left hover:bg-gray-50 transition" data-type="material">
+                                     High-Detail Resin
+                                     <span class="block text-xs font-normal text-gray-400">Smoother Finish (+$10)</span>
+                                 </button>
+                             </div>
+                         </div>
+                         <div>
+                             <label class="block text-sm font-bold text-pop-900 mb-3">Base Style</label>
+                             <div class="relative">
+                                 <select id="detail-base" class="w-full appearance-none bg-gray-50 border border-gray-200 text-pop-900 rounded-xl px-4 py-3 pr-8 focus:ring-2 focus:ring-accent-500 focus:outline-none cursor-pointer">
+                                     <option>Minimalist Circle</option>
+                                     <option>Textured Grass</option>
+                                     <option>Cobblestone</option>
+                                     <option>Custom Nameplate (+$5)</option>
+                                 </select>
+                                 <div class="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-pop-500">
+                                     <i class="fa-solid fa-chevron-down text-xs"></i>
+                                 </div>
+                             </div>
+                         </div>
+                     </div>
+
+                     <div class="flex gap-4">
+                         <button id="add-to-cart-btn" class="flex-1 bg-pop-900 text-white py-4 rounded-xl font-bold text-lg hover:bg-pop-800 transition shadow-xl hover:shadow-2xl transform active:scale-[0.98] flex items-center justify-center gap-2">
+                             Add to Cart <i class="fa-solid fa-plus text-sm"></i>
+                         </button>
+                         <button class="w-14 h-14 rounded-xl border border-gray-200 flex items-center justify-center text-pop-400 hover:text-red-500 hover:border-red-200 transition">
+                             <i class="fa-regular fa-heart"></i>
+                         </button>
+                     </div>
+                 </div>
+             </div>
+        </section>
+
+        <!-- ================= ABOUT VIEW ================= -->
+        <section id="view-about" class="page-view hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center mb-16">
+                <h2 class="font-heading text-4xl md:text-5xl font-bold text-pop-900 mb-6">Our Story & Vision</h2>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-16 items-center mb-24">
+                <div>
+                    <h3 class="font-heading text-2xl font-bold text-pop-900 mb-6">We bridge the gap between <span class="text-gradient">digital memories</span> and physical reality.</h3>
+                    <p class="text-lg text-pop-500 leading-relaxed mb-6">At PopStudio, we believe that every photo carries a story — a moment frozen in time. What if you could step beyond the image and bring that memory into the real world? That's precisely what inspires us every day.</p>
+                    <p class="text-lg text-pop-500 leading-relaxed mb-8">Founded by passionate 3D-printing artisans, PopStudio is where technology meets heart. We transform personal photographs into timeless, tangible keepsakes — with precision, passion, and purpose.</p>
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-6 h-6 bg-accent-100 text-accent-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </div>
+                            <p class="text-pop-700"><strong>Fully customized:</strong> We don't use templates. Every figure is uniquely yours.</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-6 h-6 bg-accent-100 text-accent-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </div>
+                            <p class="text-pop-700"><strong>In-house expertise:</strong> From 3D sculpting to finishing, it's all done by our experienced team.</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-6 h-6 bg-accent-100 text-accent-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </div>
+                            <p class="text-pop-700"><strong>Transparent:</strong> You preview the 3D model before we print — no surprises.</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-6 h-6 bg-accent-100 text-accent-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </div>
+                            <p class="text-pop-700"><strong>Environmentally conscious:</strong> We offer recycled or biodegradable materials and minimal, recyclable packaging.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative">
+                     <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2670&auto=format&fit=crop" class="rounded-3xl shadow-soft" alt="Workshop">
+                </div>
+            </div>
+
+            <!-- Team Section -->
+             <div class="bg-gray-50 rounded-[3rem] p-12 text-center">
+                 <h3 class="font-heading text-2xl font-bold mb-4">Meet the Team</h3>
+                 <p class="text-pop-500 mb-12 max-w-2xl mx-auto">The passionate artists and creators behind every figurine.</p>
+                 <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Member 1 -->
+                    <div class="group">
+                        <div class="w-32 h-32 mx-auto mb-6 rounded-full overflow-hidden border-4 border-white shadow-lg relative">
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </div>
+                        <h4 class="font-bold text-pop-900 text-lg">Alex Thompson</h4>
+                        <p class="text-sm text-accent-500 font-medium mb-2">Founder & Lead Sculptor</p>
+                        <p class="text-xs text-pop-400 italic">"I model memories, not just figurines."</p>
+                    </div>
+                    <!-- Member 2 -->
+                    <div class="group">
+                        <div class="w-32 h-32 mx-auto mb-6 rounded-full overflow-hidden border-4 border-white shadow-lg relative">
+                            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </div>
+                        <h4 class="font-bold text-pop-900 text-lg">Mia Reyes</h4>
+                        <p class="text-sm text-accent-500 font-medium mb-2">Quality Lead</p>
+                        <p class="text-xs text-pop-400 italic">"Every detail, every expression, perfected."</p>
+                    </div>
+                    <!-- Member 3 -->
+                    <div class="group">
+                        <div class="w-32 h-32 mx-auto mb-6 rounded-full overflow-hidden border-4 border-white shadow-lg relative">
+                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=500&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </div>
+                        <h4 class="font-bold text-pop-900 text-lg">Jordan Lee</h4>
+                        <p class="text-sm text-accent-500 font-medium mb-2">Operations & Fulfillment</p>
+                        <p class="text-xs text-pop-400 italic">"From our printers to your doorstep, we deliver with care."</p>
+                    </div>
+                 </div>
+             </div>
+        </section>
+
+        <!-- ================= CONTACT VIEW ================= -->
+        <section id="view-contact" class="page-view hidden fade-in max-w-4xl mx-auto px-4 py-16">
+            <div class="text-center mb-16">
+                <h2 class="font-heading text-4xl font-bold text-pop-900 mb-4">Get in Touch — We'd Love to Help</h2>
+                <p class="text-pop-500">Whether you have questions, need help refining your design, or want a custom quote — we're here for you.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-soft p-2 grid md:grid-cols-2 overflow-hidden border border-gray-100">
+                <div class="p-8 md:p-12">
+                    <form onsubmit="event.preventDefault(); alert('Message sent!');" class="space-y-5">
+                        <input type="text" class="w-full bg-gray-50 border-0 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 placeholder-gray-400" placeholder="Your Name" required>
+                        <input type="email" class="w-full bg-gray-50 border-0 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 placeholder-gray-400" placeholder="Your Email" required>
+                        <textarea rows="4" class="w-full bg-gray-50 border-0 rounded-xl px-4 py-3 focus:ring-2 focus:ring-accent-500 placeholder-gray-400" placeholder="How can we help?" required></textarea>
+                        <button type="submit" class="w-full bg-pop-900 text-white py-3 rounded-xl font-bold hover:bg-pop-800 transition">Send Message</button>
+                    </form>
+                </div>
+                <div class="bg-pop-900 p-8 md:p-12 text-white flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-accent-500 rounded-full blur-3xl opacity-20 transform translate-x-10 -translate-y-10"></div>
+                    <div>
+                        <h3 class="font-heading text-xl font-bold mb-6">Contact Info</h3>
+                        <div class="space-y-4 text-pop-200">
+                            <p class="flex items-center gap-3"><i class="fa-solid fa-envelope"></i> support@popstudio.com</p>
+                            <p class="flex items-center gap-3"><i class="fa-solid fa-clock"></i> Mon–Fri, 9am–6pm</p>
+                            <p class="flex items-center gap-3"><i class="fa-solid fa-location-dot"></i> Design District, NY</p>
+                        </div>
+                    </div>
+                    <div class="mt-12 flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition"><i class="fa-brands fa-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= DASHBOARD VIEW (Protected) ================= -->
+        <section id="view-dashboard" class="page-view hidden fade-in max-w-7xl mx-auto px-4 py-12">
+            <div class="bg-white rounded-[2rem] shadow-soft p-8 md:p-12 border border-gray-100 min-h-[600px]">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-12 gap-4">
+                    <div>
+                        <h2 class="font-heading text-3xl font-bold text-pop-900">My Dashboard — Your Memories, In Progress</h2>
+                        <p class="text-pop-500">Welcome back, <span id="user-name-display" class="font-bold text-pop-900">User</span>! Here's a snapshot of your uploads, orders, and account settings.</p>
+                    </div>
+                    <button onclick="authManager.logout()" class="px-6 py-2 rounded-full border border-gray-200 text-sm font-bold text-pop-500 hover:bg-red-50 hover:text-red-500 hover:border-red-100 transition">Sign Out</button>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-10">
+                    <!-- Recent Uploads -->
+                    <div>
+                        <h3 class="font-bold text-lg mb-6 text-pop-900 flex items-center gap-2"><i class="fa-solid fa-cloud-upload text-accent-500"></i> Recent Designs</h3>
+                        <div id="dashboard-uploads" class="space-y-4">
+                            <!-- JS Injection -->
+                        </div>
+                    </div>
+
+                    <!-- Order History -->
+                    <div>
+                        <h3 class="font-bold text-lg mb-6 text-pop-900 flex items-center gap-2"><i class="fa-solid fa-box text-blue-500"></i> Orders</h3>
+                        <div id="dashboard-orders" class="space-y-4">
+                             <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 hover:border-gray-200 transition">
+                                 <div class="flex justify-between items-start mb-2">
+                                     <div>
+                                         <p class="font-bold text-pop-900">Order #10234</p>
+                                         <p class="text-xs text-pop-400">Placed on Oct 24, 2025</p>
+                                     </div>
+                                     <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-bold uppercase tracking-wide">Delivered</span>
+                                 </div>
+                                 <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100">
+                                     <img src="https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=100" class="w-10 h-10 rounded-lg object-cover">
+                                     <div class="text-xs text-gray-500">1x Standard Figurine</div>
+                                 </div>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= LOGIN/REGISTER VIEW ================= -->
+        <section id="view-login" class="page-view hidden fade-in max-w-md mx-auto mt-20">
+            <div class="bg-white rounded-3xl shadow-2xl p-8 md:p-10 border border-gray-100">
+                <div class="text-center mb-8">
+                    <div class="w-12 h-12 bg-pop-900 rounded-xl flex items-center justify-center text-white mx-auto mb-4">
+                        <i class="fa-solid fa-cube"></i>
+                    </div>
+                    <h2 class="font-heading text-2xl font-bold text-pop-900">Welcome Back</h2>
+                    <p class="text-pop-400 text-sm">Please sign in to continue.</p>
+                </div>
+                
+                <form onsubmit="authManager.handleLogin(event)" class="space-y-4">
+                    <div>
+                        <input type="email" id="login-email" class="w-full bg-gray-50 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pop-900 focus:outline-none transition" placeholder="Email Address" value="user@example.com">
+                    </div>
+                    <div>
+                        <input type="password" id="login-password" class="w-full bg-gray-50 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pop-900 focus:outline-none transition" placeholder="Password" value="password">
+                    </div>
+                    <button type="submit" class="w-full bg-pop-900 text-white py-3 rounded-xl font-bold hover:bg-pop-800 transition shadow-lg">Sign In</button>
+                </form>
+                <div class="mt-6 text-center">
+                    <p class="text-xs text-gray-400">Demo Account: user@example.com / password</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODERN FOOTER -->
+    <footer class="bg-pop-950 text-white pt-20 pb-10 mt-auto border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center mb-6">
+                        <span class="font-heading font-bold text-2xl tracking-tight">Pop<span class="text-gradient">Studio</span></span>
+                    </div>
+                    <p class="text-pop-400 text-sm leading-relaxed max-w-sm mb-8">
+                        Pioneering the future of personalized collectibles. We combine advanced 3D scanning algorithms with artisanal finishing to create keepsakes that last a lifetime.
+                    </p>
+                    <!-- Newsletter Callout -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm max-w-sm">
+                        <h4 class="font-bold text-white text-sm mb-2">Join the PopStudio Community</h4>
+                        <p class="text-pop-400 text-xs mb-4">Subscribe & receive <span class="text-accent-400 font-bold">10% off</span> your first custom figurine.</p>
+                        <form onsubmit="event.preventDefault(); alert('Thanks for subscribing!');" class="flex gap-2">
+                            <input type="email" placeholder="Your email" class="flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-xs text-white placeholder-pop-400 focus:outline-none focus:ring-2 focus:ring-accent-500" required>
+                            <button type="submit" class="bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg text-xs font-bold transition">Subscribe</button>
+                        </form>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-6 text-white text-sm uppercase tracking-wider">Explore</h4>
+                    <ul class="space-y-4 text-sm text-pop-400">
+                        <li><a href="#" onclick="router.navigate('home')" class="hover:text-white transition">Home</a></li>
+                        <li><a href="#" onclick="router.navigate('shop')" class="hover:text-white transition">Collection</a></li>
+                        <li><a href="#" onclick="router.navigate('about')" class="hover:text-white transition">Our Story</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-6 text-white text-sm uppercase tracking-wider">Support</h4>
+                    <ul class="space-y-4 text-sm text-pop-400">
+                        <li><a href="#" class="hover:text-white transition">Help Center</a></li>
+                        <li><a href="#" class="hover:text-white transition">Terms of Service</a></li>
+                        <li><a href="#" class="hover:text-white transition">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-pop-500">
+                <p>&copy; 2025 PopStudio Inc. All rights reserved.</p>
+                <div class="flex space-x-6 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-instagram text-lg"></i></a>
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-twitter text-lg"></i></a>
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-linkedin text-lg"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- CART SLIDE-OVER -->
+    <div id="cart-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="absolute inset-0 bg-pop-900/40 backdrop-blur-sm transition-opacity" onclick="cartManager.toggleCart()"></div>
+        <div class="absolute inset-y-0 right-0 max-w-md w-full bg-white shadow-2xl flex flex-col slide-up transform transition-transform">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                <h2 class="font-heading font-bold text-xl text-pop-900">Your Cart</h2>
+                <button onclick="cartManager.toggleCart()" class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-pop-900 hover:bg-gray-200 transition"><i class="fa-solid fa-times"></i></button>
+            </div>
+            
+            <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Cart Items Injected Here -->
+            </div>
+
+            <div class="p-8 border-t border-gray-100 bg-gray-50/50">
+                <div class="flex justify-between mb-6">
+                    <span class="text-pop-500 font-medium">Subtotal</span>
+                    <span id="cart-total" class="font-bold text-xl text-pop-900">$0.00</span>
+                </div>
+                <button onclick="cartManager.checkout()" class="w-full bg-pop-900 text-white py-4 rounded-xl font-bold hover:bg-pop-800 transition shadow-lg flex justify-center items-center gap-2">
+                    Checkout <i class="fa-solid fa-lock text-xs opacity-50"></i>
+                </button>
+                <p class="text-center text-xs text-gray-400 mt-4">Powered by Stripe</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-24 right-4 bg-white border border-gray-100 text-pop-900 px-6 py-4 rounded-xl shadow-2xl transform translate-x-full transition-transform duration-300 z-[70] flex items-center gap-3">
+        <div class="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-check text-sm"></i>
+        </div>
+        <div>
+            <p class="font-bold text-sm">Success</p>
+            <p id="toast-message" class="text-xs text-gray-500">Operation successful</p>
+        </div>
+    </div>
+
+    <!-- LIVE CHAT WIDGET PLACEHOLDER -->
+    <button class="fixed bottom-6 right-6 w-16 h-16 bg-accent-600 hover:bg-accent-700 text-white rounded-full shadow-2xl flex items-center justify-center z-[60] hover:scale-110 transition-transform duration-300 group" onclick="alert('Live chat integration placeholder. Connect your preferred chat service (Intercom, Drift, etc.)')">
+        <i class="fa-solid fa-message text-xl group-hover:scale-110 transition-transform"></i>
+        <div class="absolute -top-1 -right-1 w-5 h-5 bg-green-500 border-2 border-white rounded-full animate-pulse"></div>
+    </button>
+
+    <!-- SIZE GUIDE MODAL -->
+    <div id="size-guide-modal" class="fixed inset-0 z-[70] hidden">
+        <div class="absolute inset-0 bg-pop-900/40 backdrop-blur-sm" onclick="ui.toggleSizeGuide()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-white border-b border-gray-100 p-6 flex justify-between items-center rounded-t-3xl">
+                    <h3 class="font-heading text-2xl font-bold text-pop-900">Size Guide</h3>
+                    <button onclick="ui.toggleSizeGuide()" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                        <i class="fa-solid fa-times text-gray-600"></i>
+                    </button>
+                </div>
+                <div class="p-8">
+                    <div class="grid md:grid-cols-3 gap-6 mb-8">
+                        <div class="text-center p-6 bg-gray-50 rounded-2xl">
+                            <div class="w-24 h-24 mx-auto mb-4 bg-gray-200 rounded-xl flex items-center justify-center">
+                                <span class="text-3xl font-bold text-gray-400">5cm</span>
+                            </div>
+                            <h4 class="font-bold text-lg mb-2">Mini</h4>
+                            <p class="text-sm text-gray-600 mb-2">Perfect for keychain or desk</p>
+                            <p class="text-xs text-gray-400">~2 inches tall</p>
+                        </div>
+                        <div class="text-center p-6 bg-accent-50 rounded-2xl border-2 border-accent-500">
+                            <div class="w-24 h-24 mx-auto mb-4 bg-accent-100 rounded-xl flex items-center justify-center">
+                                <span class="text-3xl font-bold text-accent-600">10cm</span>
+                            </div>
+                            <h4 class="font-bold text-lg mb-2">Standard</h4>
+                            <p class="text-sm text-gray-600 mb-2">Most popular size</p>
+                            <p class="text-xs text-gray-400">~4 inches tall</p>
+                            <div class="mt-2 inline-block px-2 py-1 bg-accent-600 text-white text-xs font-bold rounded-full">Recommended</div>
+                        </div>
+                        <div class="text-center p-6 bg-gray-50 rounded-2xl">
+                            <div class="w-24 h-24 mx-auto mb-4 bg-gray-200 rounded-xl flex items-center justify-center">
+                                <span class="text-3xl font-bold text-gray-400">15cm</span>
+                            </div>
+                            <h4 class="font-bold text-lg mb-2">Large</h4>
+                            <p class="text-sm text-gray-600 mb-2">Premium display piece</p>
+                            <p class="text-xs text-gray-400">~6 inches tall</p>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6">
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-lightbulb text-blue-600 text-xl mt-0.5"></i>
+                            <div>
+                                <p class="font-bold text-blue-900 mb-2">Pro Tip</p>
+                                <p class="text-sm text-blue-700">The Standard (10cm) size offers the best balance of detail and display presence. It's perfect for desks, shelves, and gift-giving.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFETTI CANVAS -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-[100] hidden"></canvas>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA & STATE ---
+        const products = [
+            {
+                id: 1,
+                name: "Standard Figurine",
+                price: 89.99,
+                description: "Our classic 10cm full-color 3D print. Perfect for desktops and bookshelves. Captured in stunning detail from your photo.",
+                image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&q=80&w=1000",
+                badge: "Most Popular"
+            },
+            {
+                id: 2,
+                name: "Mini Figurine",
+                price: 49.99,
+                description: "A compact 5cm version. Great for D&D custom characters or cute keepsakes.",
+                image: "https://images.unsplash.com/photo-1616423668739-1a0673329241?auto=format&fit=crop&q=80&w=1000",
+                badge: null
+            },
+            {
+                id: 3,
+                name: "Resin Collector Ed.",
+                price: 149.99,
+                description: "High-fidelity resin print with professional hand-painting finish. The ultimate collector's item.",
+                image: "https://images.unsplash.com/photo-1563911302283-d2bc129e7c1f?auto=format&fit=crop&q=80&w=1000",
+                badge: "Premium"
+            }
+        ];
+
+        const state = {
+            currentUser: JSON.parse(localStorage.getItem('pop_user')) || null,
+            cart: JSON.parse(localStorage.getItem('pop_cart')) || [],
+            uploads: JSON.parse(localStorage.getItem('pop_uploads')) || [],
+            currentUpload: null
+        };
+
+        // --- ROUTER ---
+        const router = {
+            navigate: (viewId) => {
+                // Hide all views
+                document.querySelectorAll('.page-view').forEach(el => {
+                    el.classList.add('hidden');
+                    el.classList.remove('fade-in'); // Reset animation
+                });
+                
+                // Show target view
+                const target = document.getElementById(`view-${viewId}`);
+                if (target) {
+                    target.classList.remove('hidden');
+                    void target.offsetWidth; // Trigger reflow for animation
+                    target.classList.add('fade-in');
+
+                    // Special case for dashboard - check auth
+                    if (viewId === 'dashboard' && !state.currentUser) {
+                        router.navigate('login');
+                        return;
+                    }
+                    window.scrollTo(0, 0);
+                    
+                    // Update Mobile Menu
+                    document.getElementById('mobile-menu').classList.add('hidden');
+                }
+            }
+        };
+
+        // --- UI UTILS ---
+        const ui = {
+            showToast: (msg) => {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-message').textContent = msg;
+                toast.classList.remove('translate-x-full');
+                setTimeout(() => toast.classList.add('translate-x-full'), 3000);
+            },
+            toggleMobileMenu: () => {
+                const menu = document.getElementById('mobile-menu');
+                menu.classList.toggle('hidden');
+            },
+            toggleFAQ: (button) => {
+                const content = button.nextElementSibling;
+                const icon = button.querySelector('i');
+                content.classList.toggle('hidden');
+                icon.classList.toggle('rotate-180');
+            },
+            toggleSizeGuide: () => {
+                const modal = document.getElementById('size-guide-modal');
+                modal.classList.toggle('hidden');
+            },
+            triggerConfetti: () => {
+                const canvas = document.getElementById('confetti-canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                canvas.classList.remove('hidden');
+
+                const confetti = [];
+                const colors = ['#ec4899', '#8b5cf6', '#6366f1', '#3b82f6', '#10b981'];
+
+                for (let i = 0; i < 150; i++) {
+                    confetti.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height - canvas.height,
+                        r: Math.random() * 6 + 2,
+                        d: Math.random() * 10 + 10,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        tilt: Math.random() * 10 - 5,
+                        tiltAngle: 0,
+                        tiltAngleIncrement: Math.random() * 0.1 + 0.05
+                    });
+                }
+
+                function draw() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    confetti.forEach((c, i) => {
+                        c.tiltAngle += c.tiltAngleIncrement;
+                        c.y += (Math.cos(c.d) + 3 + c.r / 2) / 2;
+                        c.x += Math.sin(c.tiltAngle);
+
+                        if (c.x > canvas.width + 20 || c.x < -20 || c.y > canvas.height) {
+                            if (i % 5 > 0 || confetti.length < 100) {
+                                confetti[i] = {
+                                    x: Math.random() * canvas.width,
+                                    y: -10,
+                                    r: c.r,
+                                    d: c.d,
+                                    color: c.color,
+                                    tilt: c.tilt,
+                                    tiltAngle: c.tiltAngle,
+                                    tiltAngleIncrement: c.tiltAngleIncrement
+                                };
+                            } else {
+                                confetti.splice(i, 1);
+                            }
+                        }
+
+                        ctx.beginPath();
+                        ctx.lineWidth = c.r / 2;
+                        ctx.strokeStyle = c.color;
+                        ctx.moveTo(c.x + c.tilt + c.r, c.y);
+                        ctx.lineTo(c.x + c.tilt, c.y + c.tilt + c.r);
+                        ctx.stroke();
+                    });
+
+                    if (confetti.length > 0) requestAnimationFrame(draw);
+                    else canvas.classList.add('hidden');
+                }
+
+                draw();
+                setTimeout(() => { confetti.length = 0; }, 5000);
+            },
+            updateAuthUI: () => {
+                const container = document.getElementById('auth-section');
+                if (state.currentUser) {
+                    container.innerHTML = `
+                        <div class="flex items-center space-x-2 cursor-pointer group" onclick="router.navigate('dashboard')">
+                            <div class="w-8 h-8 bg-gradient-to-br from-accent-400 to-accent-600 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md group-hover:shadow-lg transition">
+                                ${state.currentUser.name[0]}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <button onclick="router.navigate('login')" class="px-4 py-2 rounded-full border border-pop-200 text-xs font-bold text-pop-900 hover:bg-pop-900 hover:text-white transition-colors">Sign In</button>
+                    `;
+                }
+            }
+        };
+
+        // --- SHOP & PRODUCTS ---
+        const shopManager = {
+            init: () => {
+                const grid = document.getElementById('products-grid');
+                grid.innerHTML = products.map(p => `
+                    <div class="group bg-white rounded-3xl p-3 shadow-sm hover:shadow-xl transition duration-500 border border-gray-100 cursor-pointer" onclick="shopManager.viewProduct(${p.id})">
+                        <div class="relative h-64 overflow-hidden rounded-2xl bg-gray-100">
+                            <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" alt="${p.name}">
+                            ${p.badge ? `<span class="absolute top-3 left-3 bg-white/90 backdrop-blur text-pop-900 text-[10px] font-bold px-3 py-1.5 rounded-full shadow-sm uppercase tracking-wide">${p.badge}</span>` : ''}
+                            <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition duration-300 flex justify-end">
+                                <button class="w-10 h-10 bg-white text-pop-900 rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition"><i class="fa-solid fa-arrow-right"></i></button>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-heading font-bold text-lg text-pop-900">${p.name}</h3>
+                                <span class="text-sm font-bold text-accent-600">$${p.price}</span>
+                            </div>
+                            <p class="text-gray-400 text-xs line-clamp-2">${p.description}</p>
+                        </div>
+                    </div>
+                `).join('');
+            },
+            viewProduct: (id) => {
+                const p = products.find(prod => prod.id === id);
+                if (!p) return;
+
+                document.getElementById('detail-image').src = p.image;
+                document.getElementById('detail-title').textContent = p.name;
+                document.getElementById('detail-price').textContent = `$${p.price}`;
+                document.getElementById('detail-desc').textContent = p.description;
+                
+                // Configure Add to Cart Button
+                const btn = document.getElementById('add-to-cart-btn');
+                btn.onclick = () => {
+                    cartManager.add(p);
+                    ui.showToast('Product added to cart');
+                    cartManager.toggleCart();
+                };
+
+                router.navigate('product-detail');
+            }
+        };
+
+        // --- UPLOAD LOGIC ---
+        const uploadManager = {
+            init: () => {
+                const input = document.getElementById('file-input');
+                const dropZone = document.getElementById('drop-zone');
+
+                input.addEventListener('change', (e) => uploadManager.handleFile(e.target.files[0]));
+                
+                // Drag and Drop
+                dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('bg-pop-50'); });
+                dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.classList.remove('bg-pop-50'); });
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('bg-pop-50');
+                    if (e.dataTransfer.files.length) uploadManager.handleFile(e.dataTransfer.files[0]);
+                });
+            },
+            handleFile: (file) => {
+                if (!file) return;
+                const validTypes = ['image/jpeg', 'image/png'];
+                const maxSize = 10 * 1024 * 1024; // 10MB
+
+                if (!validTypes.includes(file.type)) {
+                    ui.showToast('❌ Invalid file type. JPG/PNG only.');
+                    return;
+                }
+
+                if (file.size > maxSize) {
+                    ui.showToast('❌ File too large. Maximum 10MB.');
+                    return;
+                }
+
+                // Show loading state
+                const placeholder = document.getElementById('upload-placeholder');
+                placeholder.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <div class="loader mb-4"></div>
+                        <p class="text-pop-900 font-bold">Analyzing image...</p>
+                        <p class="text-sm text-pop-500 mt-2">Checking quality and resolution</p>
+                    </div>
+                `;
+
+                // Preview with quality check
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        // Quality feedback
+                        const width = img.width;
+                        const height = img.height;
+                        let qualityMessage = '';
+                        let qualityIcon = '';
+
+                        if (width >= 1920 || height >= 1920) {
+                            qualityMessage = '✓ Excellent quality detected';
+                            qualityIcon = 'text-green-600';
+                        } else if (width >= 1280 || height >= 1280) {
+                            qualityMessage = '✓ Good quality';
+                            qualityIcon = 'text-blue-600';
+                        } else {
+                            qualityMessage = '⚠ Low resolution - may affect detail';
+                            qualityIcon = 'text-orange-600';
+                        }
+
+                        document.getElementById('image-preview').src = e.target.result;
+                        document.getElementById('upload-placeholder').classList.add('hidden');
+                        document.getElementById('upload-preview-container').classList.remove('hidden');
+                        document.getElementById('upload-btn').disabled = false;
+
+                        // Show quality feedback
+                        ui.showToast(qualityMessage);
+
+                        state.currentUpload = { file: e.target.result, name: file.name, width, height };
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            },
+            clearImage: (e) => {
+                e.stopPropagation();
+                document.getElementById('file-input').value = '';
+                document.getElementById('upload-placeholder').classList.remove('hidden');
+                document.getElementById('upload-preview-container').classList.add('hidden');
+                document.getElementById('upload-btn').disabled = true;
+                state.currentUpload = null;
+            },
+            processUpload: () => {
+                const btn = document.getElementById('upload-btn');
+                const text = document.getElementById('upload-btn-text');
+                const spinner = document.getElementById('upload-spinner');
+
+                btn.disabled = true;
+                text.textContent = 'Analyzing...';
+                spinner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    const subjectName = document.getElementById('subject-name').value || "Custom Upload";
+                    const notes = document.getElementById('subject-notes').value;
+                    
+                    const uploadRecord = {
+                        id: Date.now(),
+                        image: state.currentUpload.file,
+                        subject: subjectName,
+                        notes: notes,
+                        date: new Date().toLocaleDateString(),
+                        status: 'Design in Progress'
+                    };
+
+                    state.uploads.push(uploadRecord);
+                    if(state.currentUser) localStorage.setItem('pop_uploads', JSON.stringify(state.uploads));
+
+                    btn.disabled = false;
+                    text.textContent = 'Proceed to Checkout';
+                    spinner.classList.add('hidden');
+                    
+                    shopManager.viewProduct(1);
+                    ui.showToast('Image uploaded successfully');
+                }, 1500);
+            }
+        };
+
+        // --- CART MANAGER ---
+        const cartManager = {
+            add: (product) => {
+                state.cart.push(product);
+                localStorage.setItem('pop_cart', JSON.stringify(state.cart));
+                cartManager.updateBadge();
+                cartManager.render();
+            },
+            remove: (index) => {
+                state.cart.splice(index, 1);
+                localStorage.setItem('pop_cart', JSON.stringify(state.cart));
+                cartManager.updateBadge();
+                cartManager.render();
+            },
+            updateBadge: () => {
+                const el = document.getElementById('cart-count');
+                el.textContent = state.cart.length;
+                el.classList.toggle('scale-0', state.cart.length === 0);
+            },
+            toggleCart: () => {
+                const modal = document.getElementById('cart-modal');
+                const isOpen = !modal.classList.contains('hidden');
+                
+                if (isOpen) {
+                    modal.classList.add('hidden');
+                    document.body.classList.remove('no-scroll');
+                } else {
+                    cartManager.render();
+                    modal.classList.remove('hidden');
+                    document.body.classList.add('no-scroll');
+                }
+            },
+            render: () => {
+                const container = document.getElementById('cart-items');
+                const totalEl = document.getElementById('cart-total');
+                
+                if (state.cart.length === 0) {
+                    container.innerHTML = '<div class="text-center text-gray-300 mt-20 flex flex-col items-center"><i class="fa-solid fa-basket-shopping text-4xl mb-4 opacity-20"></i><p>Your cart is empty</p></div>';
+                    totalEl.textContent = '$0.00';
+                    return;
+                }
+
+                let total = 0;
+                container.innerHTML = state.cart.map((item, index) => {
+                    total += item.price;
+                    return `
+                        <div class="flex gap-4 p-2">
+                            <img src="${item.image}" class="w-20 h-20 rounded-xl object-cover border border-gray-100">
+                            <div class="flex-1 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="font-bold text-sm text-pop-900">${item.name}</h4>
+                                    <p class="text-gray-400 text-xs mt-1">PLA / Standard Base</p>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-pop-900">$${item.price}</span>
+                                    <button onclick="cartManager.remove(${index})" class="text-xs text-red-400 hover:text-red-600 font-medium">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                totalEl.textContent = `$${total.toFixed(2)}`;
+            },
+            checkout: () => {
+                if(state.cart.length === 0) return;
+                if(confirm("Redirect to Stripe Secure Checkout?")) {
+                    state.cart = [];
+                    localStorage.setItem('pop_cart', JSON.stringify([]));
+                    cartManager.updateBadge();
+                    cartManager.toggleCart();
+                    ui.triggerConfetti();
+                    ui.showToast('Order Placed Successfully! 🎉');
+                }
+            }
+        };
+
+        // --- AUTH MANAGER ---
+        const authManager = {
+            handleLogin: (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const user = { name: "Demo User", email: email, id: "u_123" };
+                
+                state.currentUser = user;
+                localStorage.setItem('pop_user', JSON.stringify(user));
+                
+                ui.updateAuthUI();
+                authManager.renderDashboard();
+                router.navigate('dashboard');
+                ui.showToast(`Welcome back, ${user.name}`);
+            },
+            logout: () => {
+                state.currentUser = null;
+                localStorage.removeItem('pop_user');
+                ui.updateAuthUI();
+                router.navigate('home');
+                ui.showToast('Signed out');
+            },
+            renderDashboard: () => {
+                if(!state.currentUser) return;
+                document.getElementById('user-name-display').textContent = state.currentUser.name;
+                
+                const uploadsContainer = document.getElementById('dashboard-uploads');
+                if (state.uploads.length > 0) {
+                    uploadsContainer.innerHTML = state.uploads.map(up => `
+                        <div class="flex gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100 items-center">
+                            <div class="w-16 h-16 rounded-xl overflow-hidden bg-white border border-gray-100 flex-shrink-0">
+                                <img src="${up.image}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-bold text-sm text-pop-900 truncate">${up.subject}</p>
+                                <p class="text-xs text-gray-500 mb-1">${up.date}</p>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                    ${up.status}
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    uploadsContainer.innerHTML = `<div class="p-8 border-2 border-dashed border-gray-200 rounded-2xl text-center text-gray-400 text-sm">No designs uploaded yet</div>`;
+                }
+            }
+        };
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            shopManager.init();
+            uploadManager.init();
+            cartManager.updateBadge();
+            ui.updateAuthUI();
+            router.navigate('home');
+
+            // Scroll effect for Navbar
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('navbar');
+                if (window.scrollY > 20) {
+                    nav.classList.add('shadow-sm');
+                } else {
+                    nav.classList.remove('shadow-sm');
+                }
+            });
+
+            // --- PREMIUM ANIMATIONS ---
+
+            // Intersection Observer for Reveal on Scroll
+            const revealObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            });
+
+            // Observe all reveal elements
+            document.querySelectorAll('.reveal').forEach(el => {
+                revealObserver.observe(el);
+            });
+
+            // Counter Animation for Stats
+            const animateCounter = (element) => {
+                const target = parseInt(element.getAttribute('data-target'));
+                const duration = 2000; // 2 seconds
+                const steps = 60;
+                const increment = target / steps;
+                let current = 0;
+
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        element.textContent = target.toLocaleString();
+                        clearInterval(timer);
+                    } else {
+                        element.textContent = Math.floor(current).toLocaleString();
+                    }
+                }, duration / steps);
+            };
+
+            // Counter observer - animate when visible
+            const counterObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && entry.target.textContent === '0') {
+                        animateCounter(entry.target);
+                        counterObserver.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.5
+            });
+
+            document.querySelectorAll('.counter').forEach(counter => {
+                counterObserver.observe(counter);
+            });
+
+            // Re-initialize observers on page navigation
+            const originalNavigate = router.navigate;
+            router.navigate = function(viewId) {
+                originalNavigate(viewId);
+                setTimeout(() => {
+                    document.querySelectorAll('.reveal').forEach(el => {
+                        if (!el.classList.contains('active')) {
+                            revealObserver.observe(el);
+                        }
+                    });
+                }, 100);
+            };
+        });
+
+    </script>
+</body>
+</html>
